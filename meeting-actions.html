@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f7fb">
+  <title>Meeting Actions</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #172033;
+      --muted: #64708a;
+      --line: #e4e8f0;
+      --paper: #ffffff;
+      --canvas: #f6f7fb;
+      --blue: #4358d8;
+      --blue-dark: #3145bd;
+      --mint: #e6f6f0;
+      --shadow: 0 18px 55px rgba(29, 43, 83, .08);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--canvas);
+      color: var(--ink);
+      font: 15px/1.5 Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    button, input, textarea, select { font: inherit; }
+    button { cursor: pointer; }
+    .shell { width: min(1080px, calc(100% - 36px)); margin: 0 auto; padding: 42px 0 64px; }
+    .topline { display: flex; align-items: center; gap: 10px; color: var(--blue); font-size: 12px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+    .mark { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 10px; background: var(--blue); color: #fff; font-size: 16px; letter-spacing: 0; }
+    h1 { margin: 16px 0 7px; font-size: clamp(30px, 5vw, 43px); line-height: 1.1; letter-spacing: -.04em; }
+    .intro { max-width: 650px; margin: 0; color: var(--muted); font-size: 16px; }
+    .workspace { display: grid; grid-template-columns: minmax(280px, .82fr) minmax(0, 1.35fr); gap: 20px; align-items: start; margin-top: 30px; }
+    .panel { overflow: hidden; border: 1px solid var(--line); border-radius: 18px; background: var(--paper); box-shadow: var(--shadow); }
+    .panel-head { padding: 20px 22px 16px; border-bottom: 1px solid var(--line); }
+    .panel-head h2 { margin: 0; font-size: 17px; letter-spacing: -.02em; }
+    .panel-head p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+    .input-area { display: block; width: 100%; min-height: 235px; resize: vertical; border: 1px solid var(--line); border-radius: 12px; padding: 14px; color: var(--ink); background: #fbfcfe; line-height: 1.55; outline: none; }
+    .input-area:focus, .cell-input:focus, select:focus { border-color: #9ba7f4; box-shadow: 0 0 0 3px rgba(67, 88, 216, .12); }
+    .compose { padding: 19px 22px 22px; }
+    .hint { margin: 10px 0 16px; color: var(--muted); font-size: 12px; }
+    .button-row { display: flex; flex-wrap: wrap; gap: 9px; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; border: 1px solid var(--line); border-radius: 10px; padding: 0 14px; background: #fff; color: var(--ink); font-weight: 700; font-size: 13px; transition: .15s ease; }
+    .btn:hover { border-color: #bdc6d7; transform: translateY(-1px); }
+    .btn-primary { border-color: var(--blue); background: var(--blue); color: #fff; }
+    .btn-primary:hover { border-color: var(--blue-dark); background: var(--blue-dark); }
+    .btn-quiet { color: var(--muted); }
+    .list-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 21px; border-bottom: 1px solid var(--line); }
+    .list-title { display: flex; align-items: center; gap: 10px; }
+    .list-title h2 { margin: 0; font-size: 17px; letter-spacing: -.02em; }
+    .count { display: inline-flex; align-items: center; justify-content: center; min-width: 26px; height: 24px; padding: 0 7px; border-radius: 99px; background: #eef0ff; color: var(--blue); font-size: 12px; font-weight: 800; }
+    .controls { display: flex; align-items: center; gap: 8px; }
+    select { max-width: 170px; min-height: 38px; border: 1px solid var(--line); border-radius: 9px; padding: 0 30px 0 11px; background: #fff; color: var(--ink); outline: none; }
+    .export-btn { min-height: 38px; white-space: nowrap; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; min-width: 570px; }
+    th { padding: 12px 12px; background: #fbfcfe; color: #7b8599; text-align: left; text-transform: uppercase; letter-spacing: .08em; font-size: 10px; font-weight: 800; }
+    th:first-child, td:first-child { padding-left: 21px; width: 42px; }
+    th:last-child, td:last-child { padding-right: 21px; }
+    td { padding: 10px 8px; border-top: 1px solid #edf0f5; vertical-align: middle; }
+    .check { appearance: none; width: 19px; height: 19px; margin: 0; border: 1.5px solid #bbc4d4; border-radius: 6px; background: white; cursor: pointer; vertical-align: middle; }
+    .check:checked { border-color: var(--blue); background: var(--blue); }
+    .check:checked::after { content: "✓"; display: block; color: #fff; text-align: center; font-size: 13px; line-height: 17px; font-weight: 900; }
+    .cell-input { width: 100%; min-width: 70px; border: 1px solid transparent; border-radius: 7px; padding: 7px 6px; background: transparent; color: var(--ink); outline: none; }
+    .cell-input.owner { min-width: 85px; }
+    .cell-input.deadline { min-width: 85px; color: #526078; }
+    tr.done .task-input { color: #929bad; text-decoration: line-through; }
+    .delete-btn { width: 30px; height: 30px; border: 0; border-radius: 8px; background: transparent; color: #929bad; font-size: 18px; }
+    .delete-btn:hover { background: #fff0f0; color: #bf4545; }
+    .empty { padding: 44px 22px 48px; text-align: center; color: var(--muted); }
+    .empty-icon { display: grid; place-items: center; width: 46px; height: 46px; margin: 0 auto 12px; border-radius: 15px; background: var(--mint); color: #27785f; font-size: 22px; }
+    .empty strong { display: block; margin-bottom: 3px; color: var(--ink); }
+    .empty p { max-width: 320px; margin: 0 auto; font-size: 13px; }
+    .list-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 21px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+    .status { min-height: 18px; color: #27785f; }
+    .toast { position: fixed; left: 50%; bottom: 24px; z-index: 4; transform: translate(-50%, 15px); opacity: 0; pointer-events: none; border-radius: 10px; padding: 10px 15px; background: #172033; color: white; box-shadow: var(--shadow); font-size: 13px; transition: .2s ease; }
+    .toast.show { transform: translate(-50%, 0); opacity: 1; }
+    @media (max-width: 780px) { .shell { padding-top: 28px; } .workspace { grid-template-columns: 1fr; } .input-area { min-height: 170px; } }
+    @media (max-width: 520px) { .shell { width: min(100% - 22px, 1080px); } .list-head { align-items: flex-start; flex-direction: column; } .controls { width: 100%; } .controls select { flex: 1; max-width: none; } .export-btn { flex: 1; } .panel-head, .compose { padding-left: 16px; padding-right: 16px; } }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <div class="topline"><span class="mark">✓</span> Meeting Actions</div>
+    <h1>Turn updates into next steps.</h1>
+    <p class="intro">Paste rough notes or chat messages. We’ll pull out the tasks, owners, and deadlines so everyone knows what happens next.</p>
+
+    <div class="workspace">
+      <section class="panel" aria-labelledby="paste-heading">
+        <div class="panel-head">
+          <h2 id="paste-heading">Paste your notes</h2>
+          <p>One update per line works best. Plain language is fine.</p>
+        </div>
+        <div class="compose">
+          <textarea id="notes" class="input-area" placeholder="Asha will book the room by Tuesday.&#10;Ravi will send invites by Wednesday."></textarea>
+          <p class="hint">You can review and edit every field after parsing.</p>
+          <div class="button-row">
+            <button id="parse-btn" class="btn btn-primary" type="button">✦ &nbsp;Make checklist</button>
+            <button id="clear-notes" class="btn btn-quiet" type="button">Clear notes</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="actions-heading">
+        <div class="list-head">
+          <div class="list-title"><h2 id="actions-heading">Action items</h2><span id="item-count" class="count">0</span></div>
+          <div class="controls">
+            <select id="owner-filter" aria-label="Filter by owner"><option value="">All owners</option></select>
+            <button id="export-btn" class="btn export-btn" type="button">⇩ &nbsp;Export summary</button>
+          </div>
+        </div>
+        <div id="list-content"></div>
+        <div class="list-foot"><span id="progress">No tasks yet</span><span id="save-status" class="status" aria-live="polite">Saved in this browser</span></div>
+      </section>
+    </div>
+  </main>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      const STORAGE_KEY = 'meeting-actions-v1';
+      const notes = document.querySelector('#notes');
+      const content = document.querySelector('#list-content');
+      const filter = document.querySelector('#owner-filter');
+      const count = document.querySelector('#item-count');
+      const progress = document.querySelector('#progress');
+      const status = document.querySelector('#save-status');
+      const toast = document.querySelector('#toast');
+      let items = loadItems();
+      let toastTimer;
+
+      function loadItems() {
+        try {
+          const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+          return Array.isArray(saved) ? saved.filter(x => x && typeof x.task === 'string').map(x => ({ id: x.id || makeId(), task: x.task, owner: x.owner || '', deadline: x.deadline || '', done: !!x.done })) : [];
+        } catch { return []; }
+      }
+      function makeId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+      function save() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+          status.textContent = 'Saved in this browser';
+        } catch { status.textContent = 'Could not save in this browser'; }
+      }
+      function cleanText(s) { return s.replace(/^\s*(?:[-*•]+|\d+[.)])\s*/, '').replace(/^\[[ xX]\]\s*/, '').replace(/\s+/g, ' ').trim(); }
+      function splitNotes(raw) {
+        return raw.split(/\n+/).flatMap(line => line.split(/(?<=[.!?])\s+(?=[A-Z0-9])/)).map(cleanText).filter(Boolean);
+      }
+      function parseLine(original) {
+        let text = original.replace(/\b(?:FYI|update|action item)\s*:\s*/i, '').trim();
+        let owner = '';
+        let task = text;
+        let deadline = '';
+
+        // Pull out common deadline phrases while retaining the user's wording.
+        const deadlinePatterns = [
+          /\b(by|before|until|on)\s+(next\s+)?(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|Mon|Tue(?:s)?|Wed(?:nes)?|Thu(?:rs)?|Fri|Sat|Sun|today|tomorrow|tonight|EOD|end of day|COB|end of week|this week|next week|\d{1,2}(?:st|nd|rd|th)?(?:\s+of)?\s+[A-Za-z]+|[A-Za-z]+\s+\d{1,2}(?:,?\s+\d{4})?)/i,
+          /\b(by|before|until|on)\s+(\d{1,2}[/.\-]\d{1,2}(?:[/.\-]\d{2,4})?)/i
+        ];
+        for (const pattern of deadlinePatterns) {
+          const match = task.match(pattern);
+          if (match) {
+            deadline = match[0].replace(/\s+/g, ' ').trim();
+            task = task.replace(match[0], ' ').replace(/\s+/g, ' ').trim();
+            break;
+          }
+        }
+
+        // “Asha will book the room”, “Asha: book the room”, “Asha — book the room”.
+        let match = task.match(/^([\p{L}][\p{L}'’-]*(?:\s+[\p{L}][\p{L}'’-]*){0,2})\s+(?:will|should|needs? to|can|is going to|to)\s+(.+)$/iu);
+        if (match) {
+          owner = match[1].trim(); task = match[2].trim();
+        } else {
+          match = task.match(/^([\p{L}][\p{L}'’-]*(?:\s+[\p{L}][\p{L}'’-]*){0,2})\s*[:,—–-]\s*(.+)$/u);
+          if (match && !/^(the|a|an|we|i|they|he|she|it)$/i.test(match[1])) {
+            owner = match[1].trim(); task = match[2].trim();
+          }
+        }
+        task = task.replace(/^(?:will|should|to)\s+/i, '').replace(/[.!?]+$/, '').trim();
+        if (!task) task = original.replace(/[.!?]+$/, '').trim();
+        return { id: makeId(), task, owner, deadline, done: false };
+      }
+      function safe(value) {
+        return String(value).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+      }
+      function render() {
+        const owners = [...new Set(items.map(x => x.owner.trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+        const prior = filter.value;
+        filter.innerHTML = '<option value="">All owners</option>' + owners.map(o => `<option value="${safe(o)}">${safe(o)}</option>`).join('');
+        filter.value = owners.includes(prior) ? prior : '';
+        const visible = items.filter(x => !filter.value || x.owner === filter.value);
+        count.textContent = String(items.length);
+        const finished = items.filter(x => x.done).length;
+        progress.textContent = items.length ? `${finished} of ${items.length} completed` : 'No tasks yet';
+        if (!visible.length) {
+          const isEmpty = items.length === 0;
+          content.innerHTML = `<div class="empty"><div class="empty-icon">${isEmpty ? '✦' : '⌕'}</div><strong>${isEmpty ? 'Your checklist will show up here' : 'No tasks for this owner'}</strong><p>${isEmpty ? 'Paste a few notes on the left, then choose “Make checklist” to get started.' : 'Choose another owner or switch back to all owners.'}</p></div>`;
+          return;
+        }
+        content.innerHTML = `<div class="table-wrap"><table><thead><tr><th aria-label="Complete"></th><th>Task</th><th>Owner</th><th>Deadline</th><th aria-label="Remove"></th></tr></thead><tbody>${visible.map(item => `<tr class="${item.done ? 'done' : ''}" data-id="${safe(item.id)}"><td><input class="check" type="checkbox" aria-label="Mark task complete" ${item.done ? 'checked' : ''}></td><td><input class="cell-input task-input" aria-label="Task" value="${safe(item.task)}"></td><td><input class="cell-input owner" aria-label="Owner" value="${safe(item.owner)}" placeholder="Unassigned"></td><td><input class="cell-input deadline" aria-label="Deadline" value="${safe(item.deadline)}" placeholder="No deadline"></td><td><button class="delete-btn" type="button" aria-label="Delete task" title="Delete task">×</button></td></tr>`).join('')}</tbody></table></div>`;
+      }
+      function notify(message) {
+        toast.textContent = message; toast.classList.add('show');
+        clearTimeout(toastTimer); toastTimer = setTimeout(() => toast.classList.remove('show'), 2200);
+      }
+      document.querySelector('#parse-btn').addEventListener('click', () => {
+        const parsed = splitNotes(notes.value).map(parseLine);
+        if (!parsed.length) { notify('Paste a note first, then try again.'); notes.focus(); return; }
+        items = [...items, ...parsed]; save(); render(); notify(`${parsed.length} ${parsed.length === 1 ? 'task' : 'tasks'} added`);
+      });
+      document.querySelector('#clear-notes').addEventListener('click', () => { notes.value = ''; notes.focus(); });
+      filter.addEventListener('change', render);
+      content.addEventListener('input', event => {
+        const row = event.target.closest('tr'); if (!row || !event.target.matches('.cell-input')) return;
+        const item = items.find(x => x.id === row.dataset.id); if (!item) return;
+        if (event.target.classList.contains('task-input')) item.task = event.target.value;
+        if (event.target.classList.contains('owner')) item.owner = event.target.value;
+        if (event.target.classList.contains('deadline')) item.deadline = event.target.value;
+        save();
+      });
+      content.addEventListener('change', event => {
+        const row = event.target.closest('tr'); if (!row) return;
+        if (event.target.matches('.check')) {
+          const item = items.find(x => x.id === row.dataset.id); if (!item) return;
+          item.done = event.target.checked; save(); render();
+        } else if (event.target.matches('.cell-input')) render();
+      });
+      content.addEventListener('click', event => {
+        const button = event.target.closest('.delete-btn'); if (!button) return;
+        const row = button.closest('tr'); items = items.filter(x => x.id !== row.dataset.id); save(); render();
+      });
+      document.querySelector('#export-btn').addEventListener('click', async () => {
+        if (!items.length) { notify('Add some tasks before exporting.'); return; }
+        const visible = items.filter(x => !filter.value || x.owner === filter.value);
+        const heading = filter.value ? `Meeting action items — ${filter.value}` : 'Meeting action items';
+        const summary = [heading, '', ...visible.map(x => `${x.done ? '[x]' : '[ ]'} ${x.task}${x.owner ? ` — ${x.owner}` : ''}${x.deadline ? ` — ${x.deadline}` : ''}`)].join('\n');
+        try {
+          await navigator.clipboard.writeText(summary);
+          notify(`Copied ${visible.length} ${visible.length === 1 ? 'task' : 'tasks'} to clipboard`);
+        } catch {
+          const temp = document.createElement('textarea'); temp.value = summary; temp.style.position = 'fixed'; temp.style.opacity = '0'; document.body.appendChild(temp); temp.select();
+          const copied = document.execCommand('copy'); temp.remove(); notify(copied ? 'Summary copied to clipboard' : 'Clipboard unavailable. Try opening this page in a browser.');
+        }
+      });
+      render();
+    })();
+  </script>
+</body>
+</html>
+
